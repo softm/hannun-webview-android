@@ -86,3 +86,6 @@ HannunNative.onmessage = function (event) {
 ## HTTPS 지도 서비스 호스트 (선택형)
 
 `HannunRemoteMapActivity`는 기존 로컬 asset host와 독립적입니다. `mapUrl()`에 서비스 HTTPS URL을 지정하고 manifest에 인터넷/위치 권한을 선언합니다. 정확한 origin의 main frame에만 PDF bridge를 붙이며 HTTPS 외부 링크는 외부 브라우저, 전화 링크는 전화 앱, SSL 오류는 취소합니다. SAF 저장 및 KakaoTalk 공유는 HannunReportShare를 재사용합니다. `onMapWebViewCreated(view, adHost)`에서 공통 광고·업데이트·리뷰를 의존하고 생명주기를 연결합니다. `onCreateNativeControls`는 앱별 개인정보·업데이트 메뉴를 위한 선택형 슬롯입니다. Android 24 이상, WebView 최신 버전 권장. OAuth 외부 브라우저 앱 복귀 및 파일 다운로드의 실기기 검증은 소비 서비스에서 수행합니다.
+
+### Public collection link sharing (opt-in)
+Override `collectionShareSiteId()` in a remote map activity to enable `HannunTextShare`. The WebMessage listener accepts only the current main-frame exact HTTPS origin and bounded hns public IDs for that site/path; no account credentials or arbitrary links. It opens Android's ACTION_SEND chooser (KakaoTalk if installed), never sends automatically. Older host/WebView falls back to Web Share/clipboard. Existing hosts remain disabled by default.

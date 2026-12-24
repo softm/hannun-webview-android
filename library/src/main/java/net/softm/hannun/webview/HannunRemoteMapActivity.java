@@ -30,11 +30,14 @@ import java.util.Map;
 public abstract class HannunRemoteMapActivity extends ComponentActivity {
     private WebView web;
     private HannunReportShare reportShare;
+    private HannunTextShare textShare;
     private String origin;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private ActivityResultLauncher<String[]> geoPermission;
     protected abstract String mapUrl();
+    /** Explicit opt-in for public collection links; existing hosts are unchanged. */
+    protected String collectionShareSiteId() { return null; }
     protected void onMapWebViewCreated(WebView view, LinearLayout adHost) {}
     protected void onCreateNativeControls(LinearLayout controls) {}
     protected void onExitRequested() {
@@ -134,6 +137,10 @@ public abstract class HannunRemoteMapActivity extends ComponentActivity {
             @Override public void onGeolocationPermissionsHidePrompt() { finishGeo(false); }
         });
         boolean nativeReports = reportShare.attach(web);
+        if (collectionShareSiteId() != null) {
+            textShare = new HannunTextShare(this, mapUrl(), collectionShareSiteId());
+            textShare.attach(web);
+        }
         web.setDownloadListener((url, ua, disposition, mime, length) -> {
             if (!nativeReports || (url != null && url.startsWith("blob:"))) {
                 toast("PDF 저장을 위해 Android System WebView를 업데이트해 주세요.");
@@ -161,6 +168,7 @@ public abstract class HannunRemoteMapActivity extends ComponentActivity {
     @Override protected void onDestroy() {
         finishGeo(false);
         if (reportShare != null) reportShare.close();
+        if (textShare != null) textShare.close();
         if (web != null) {
             web.stopLoading();
             if (web.getParent() instanceof android.view.ViewGroup)
