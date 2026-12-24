@@ -110,8 +110,8 @@ public final class HannunReportShare implements AutoCloseable {
                 }
                 Intent send = new Intent(Intent.ACTION_SEND).setType("application/pdf")
                     .putExtra(Intent.EXTRA_STREAM,uri)
-                    .setClipData(ClipData.newRawUri("PDF",uri))
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                send.setClipData(ClipData.newRawUri("PDF",uri));
                 try {
                     activity.startActivity(new Intent(send).setPackage("com.kakao.talk"));
                     respond(proxy,true,"PDF 저장 완료 · 카카오톡 공유 화면을 열었습니다.");
