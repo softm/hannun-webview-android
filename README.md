@@ -82,3 +82,7 @@ HannunNative.onmessage = function (event) {
 새 Activity에서는 STARTED 이전에 `HannunReportShare reportShare = new HannunReportShare(this, "https://huyanghannun.softm.net");`를 등록하고, 자체 지도 WebView에서 최초 load 전에 `reportShare.attach(webView)`를 호출합니다. Activity 종료 시 `reportShare.close()`를 호출합니다. 기존 로컬 HTML Activity 및 기존 광고/업데이트 기능은 변경하지 않습니다.
 
 웹은 `HannunReportNative.postMessage(JSON.stringify({type:"saveAndSharePdf",name,base64}))`를 명시적 버튼에서 호출합니다. main-frame 및 정확한 HTTPS origin, 최대 10 MiB PDF 헤더/파일명 검사 후 SAF 사용자 저장 위치에 기록합니다. 파일 저장 성공 후 KakaoTalk 공유 화면을 열며, 미설치 등 실패 시 일반 공유 선택창을 엽니다. 수신자 선택/전송은 사용자 작업입니다. 저장 및 공유 요청 결과는 bridge의 onmessage로 반환합니다. 소비 앱에 명시적 통합 및 실기기 검증 필요.
+
+## HTTPS 지도 서비스 호스트 (선택형)
+
+`HannunRemoteMapActivity`는 기존 로컬 asset host와 독립적입니다. `mapUrl()`에 서비스 HTTPS URL을 지정하고 manifest에 인터넷/위치 권한을 선언합니다. 정확한 origin의 main frame에만 PDF bridge를 붙이며 HTTPS 외부 링크는 외부 브라우저, 전화 링크는 전화 앱, SSL 오류는 취소합니다. SAF 저장 및 KakaoTalk 공유는 HannunReportShare를 재사용합니다. `onMapWebViewCreated(view, adHost)`에서 공통 광고·업데이트·리뷰를 의존하고 생명주기를 연결합니다. `onCreateNativeControls`는 앱별 개인정보·업데이트 메뉴를 위한 선택형 슬롯입니다. Android 24 이상, WebView 최신 버전 권장. OAuth 외부 브라우저 앱 복귀 및 파일 다운로드의 실기기 검증은 소비 서비스에서 수행합니다.
