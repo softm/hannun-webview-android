@@ -76,3 +76,9 @@ HannunNative.onmessage = function (event) {
 - [WebViewAssetLoader](https://developer.android.com/reference/androidx/webkit/WebViewAssetLoader)
 - [Gradle 공식 checksum](https://gradle.org/release-checksums/)
 - Wrapper source: [gradle/gradle v8.13.0](https://github.com/gradle/gradle/tree/v8.13.0/gradle/wrapper)
+
+## 지도 보고서 PDF 저장 및 공유 (선택형)
+
+새 Activity에서는 STARTED 이전에 `HannunReportShare reportShare = new HannunReportShare(this, "https://huyanghannun.softm.net");`를 등록하고, 자체 지도 WebView에서 최초 load 전에 `reportShare.attach(webView)`를 호출합니다. Activity 종료 시 `reportShare.close()`를 호출합니다. 기존 로컬 HTML Activity 및 기존 광고/업데이트 기능은 변경하지 않습니다.
+
+웹은 `HannunReportNative.postMessage(JSON.stringify({type:"saveAndSharePdf",name,base64}))`를 명시적 버튼에서 호출합니다. main-frame 및 정확한 HTTPS origin, 최대 10 MiB PDF 헤더/파일명 검사 후 SAF 사용자 저장 위치에 기록합니다. 파일 저장 성공 후 KakaoTalk 공유 화면을 열며, 미설치 등 실패 시 일반 공유 선택창을 엽니다. 수신자 선택/전송은 사용자 작업입니다. 저장 및 공유 요청 결과는 bridge의 onmessage로 반환합니다. 소비 앱에 명시적 통합 및 실기기 검증 필요.
