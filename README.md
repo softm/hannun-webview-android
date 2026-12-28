@@ -89,3 +89,10 @@ HannunNative.onmessage = function (event) {
 
 ### Public collection link sharing (opt-in)
 Override `collectionShareSiteId()` in a remote map activity to enable `HannunTextShare`. The WebMessage listener accepts only the current main-frame exact HTTPS origin and bounded hns public IDs for that site/path; no account credentials or arbitrary links. It opens Android's ACTION_SEND chooser (KakaoTalk if installed), never sends automatically. Older host/WebView falls back to Web Share/clipboard. Existing hosts remain disabled by default.
+
+## 1.1.0 원격 지도 링크
+HannunRemoteMapActivity는 자동 적용됩니다. 자체 Activity는 Activity 컨텍스트로 생성한 WebView에 HannunMapLinks(homeUrl)를 인스턴스별로 연결합니다. setSupportMultipleWindows(true), 자동 팝업 금지, shouldOverrideUrlLoading → override, onCreateWindow → popup, onPageStarted → trusted 검사, 상태 저장·복원 → save/restore, onDestroy → close 순으로 연결합니다. 복원 실패 시 서비스 시작 URL만 로드합니다. 구버전 방문 기록은 재사용하지 않습니다. OAuth 콜백은 기존 앱이 담당합니다.
+
+사용자 제스처가 있는 새 창은 임시 WebView에서 첫 목적지만 처리합니다. 카카오 link/to와 네이버 p/search는 앱 우선, 실패 시 원본 HTTPS를 엽니다. 직접 호출한 지도 스킴은 목적지 좌표 또는 검색어로 웹 대체하며 지원하지 않는 형식은 지도 홈으로 연결될 수 있습니다. 일반 HTTP는 차단합니다. 기존 로컬 자산 호스트에는 적용하지 않습니다.
+
+검증 명령은 bash gradlew :library:testDebugUnitTest :library:assembleRelease 입니다. 소비 앱은 릴리스 커밋을 고정하고 이전 버전으로 돌아갈 때 호출부와 의존성을 함께 되돌립니다.

@@ -32,6 +32,7 @@ public abstract class HannunRemoteMapActivity extends ComponentActivity {
     private HannunReportShare reportShare;
     private HannunTextShare textShare;
     private String origin;
+    private HannunMapLinks links;
     private GeolocationPermissions.Callback geoCallback;
     private String geoOrigin;
     private ActivityResultLauncher<String[]> geoPermission;
@@ -80,6 +81,7 @@ public abstract class HannunRemoteMapActivity extends ComponentActivity {
             v.setPadding(safe.left,safe.top,safe.right,safe.bottom);
             return insets;
         });
+        links = new HannunMapLinks(mapUrl());
         web = new WebView(this);
         root.addView(web, new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout controls = new LinearLayout(this);
@@ -92,28 +94,18 @@ public abstract class HannunRemoteMapActivity extends ComponentActivity {
         ViewCompat.requestApplyInsets(root);
 
         WebSettings settings = web.getSettings();
+        settings.setSupportMultipleWindows(true);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setGeolocationEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setSupportMultipleWindows(false);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         if (android.os.Build.VERSION.SDK_INT >= 26) settings.setSafeBrowsingEnabled(true);
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                if (!request.isForMainFrame()) return false;
-                Uri target = request.getUrl();
-                if (trusted(target.toString())) return false;
-                if ("https".equals(target.getScheme()) && target.getHost() != null && target.getUserInfo() == null) {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW,target)); }
-                    catch (ActivityNotFoundException e) { toast("링크를 열 수 없습니다."); }
-                } else if ("tel".equals(target.getScheme())) {
-                    try { startActivity(new Intent(Intent.ACTION_DIAL,target)); }
-                    catch (ActivityNotFoundException e) { toast("전화 앱을 열 수 없습니다."); }
-                }
-                return true;
+                return links.override(view, request);
             }
             @Override public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                 handler.cancel();
@@ -125,6 +117,9 @@ public abstract class HannunRemoteMapActivity extends ComponentActivity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onCreateWindow(WebView parent, boolean dialog, boolean gesture, android.os.Message result) {
+                return links.popup(parent, gesture, result);
+            }
             @Override public void onGeolocationPermissionsShowPrompt(String requested, GeolocationPermissions.Callback callback) {
                 if (!origin.equals(httpsOrigin(Uri.parse(requested))) || !trusted(web.getUrl())) {
                     callback.invoke(requested,false,false); return;
@@ -156,11 +151,11 @@ public abstract class HannunRemoteMapActivity extends ComponentActivity {
                 if (web.canGoBack()) web.goBack(); else onExitRequested();
             }
         });
-        if (state == null || web.restoreState(state) == null) web.loadUrl(mapUrl());
+        if (!links.restore(web, state)) web.loadUrl(mapUrl());
     }
     protected final void toast(String message) { Toast.makeText(this,message,Toast.LENGTH_SHORT).show(); }
     @Override protected void onSaveInstanceState(Bundle state) {
-        if (web != null) web.saveState(state);
+        if (web != null) links.save(web, state);
         super.onSaveInstanceState(state);
     }
     @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
@@ -170,6 +165,7 @@ public abstract class HannunRemoteMapActivity extends ComponentActivity {
         if (reportShare != null) reportShare.close();
         if (textShare != null) textShare.close();
         if (web != null) {
+            links.close();
             web.stopLoading();
             if (web.getParent() instanceof android.view.ViewGroup)
                 ((android.view.ViewGroup)web.getParent()).removeView(web);

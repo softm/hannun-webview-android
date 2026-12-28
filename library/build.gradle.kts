@@ -1,7 +1,7 @@
 plugins { id("com.android.library") }
 
 group = "net.softm.hannun"
-version = "1.0.0"
+version = "1.1.0"
 
 android {
     namespace = "net.softm.hannun.webview"
